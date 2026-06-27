@@ -1,0 +1,73 @@
+name: Plano
+options:
+  bundleIdPrefix: com.adam.plano
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    SWIFT_VERSION: "5.0"
+    SWIFT_OBJC_BRIDGING_HEADER: Sources/Plano-Bridging-Header.h
+
+packages:
+  SwiftGitX:
+    url: https://github.com/ibrahimcetin/SwiftGitX
+    from: "0.4.0"
+
+targets:
+  Plano:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Plano
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    dependencies:
+      - framework: Python/Python.xcframework
+        embed: true
+      - package: SwiftGitX
+        product: SwiftGitX
+    preBuildScripts:
+      - name: Copy Python stdlib
+        script: |
+          set -e
+          XCF="${PROJECT_DIR}/Python/Python.xcframework"
+          STDLIB_SRC="${XCF}/lib/python3.13"
+          if [ ! -d "${STDLIB_SRC}" ]; then
+            echo "ERROR: Python stdlib no encontrada en ${STDLIB_SRC}"
+            exit 1
+          fi
+          DEST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/python3.13"
+          mkdir -p "${DEST}"
+          rsync -a --delete \
+            --exclude "__pycache__" \
+            --exclude "*.pyc" \
+            --exclude "test/" \
+            --exclude "tests/" \
+            "${STDLIB_SRC}/" "${DEST}/"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.adam.plano
+        TARGETED_DEVICE_FAMILY: "1,2"
+        OTHER_LDFLAGS: "-framework Python"
+schemes:
+  Plano:
+    build:
+      targets:
+        Plano: all
+    run:
+      config: Debug
